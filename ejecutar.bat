@@ -9,7 +9,8 @@ if errorlevel 1 (
 )
 
 echo Compilando...
-javac *.java
+if not exist out mkdir out
+javac -d out src\Main.java src\algoritmos\*.java src\utilidades\*.java
 if errorlevel 1 (
     echo ERROR: la compilacion ha fallado.
     pause
@@ -17,5 +18,5 @@ if errorlevel 1 (
 )
 
 echo Ejecutando experimentos...
-java -XX:-UseTLAB -XX:+UseSerialGC -Xms1g -Xmx1g -Xmn512m Main
+java -XX:-UseTLAB -XX:+UseSerialGC -Xms1g -Xmx1g -Xmn512m -cp out Main
 pause

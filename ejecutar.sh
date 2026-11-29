@@ -1,7 +1,15 @@
 #!/bin/sh
-# Compila y ejecuta los experimentos con un unico comando: ./ejecutar.sh
-# -XX:-UseTLAB y un heap fijo grande hacen que la medicion de memoria sea precisa
-# (sin ellos, Java reserva memoria a bloques y las cantidades pequenas salen a 0).
 set -e
-javac *.java
-java -XX:-UseTLAB -XX:+UseSerialGC -Xms1g -Xmx1g -Xmn512m Main
+cd "$(dirname "$0")"
+
+if ! command -v javac >/dev/null 2>&1; then
+    echo 'ERROR: no se encuentra "javac". Instala un JDK y anadelo al PATH.'
+    exit 1
+fi
+
+echo "Compilando..."
+mkdir -p out
+javac -d out src/Main.java src/algoritmos/*.java src/utilidades/*.java
+
+echo "Ejecutando experimentos..."
+java -XX:-UseTLAB -XX:+UseSerialGC -Xms1g -Xmx1g -Xmn512m -cp out Main
