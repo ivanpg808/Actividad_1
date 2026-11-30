@@ -20,6 +20,7 @@ public class Main {
     private static final int[] LONGITUDES_PEQUENAS = {4, 6, 8, 10, 12, 13};
     private static final int[] LONGITUDES_GRANDES = {100, 500, 1000, 2000, 5000};
     private static final int REPETICIONES = 5;
+    private static final long TIEMPO_MINIMO_NS = 200_000_000L;
     private static final String FICHERO_CSV = "resultados/resultados.csv";
 
     private static final ThreadMXBean CPU = ManagementFactory.getThreadMXBean();
@@ -95,7 +96,7 @@ public class Main {
     }
 
     private static Medida medir(BiFunction<char[], char[], String> algoritmo, char[] a, char[] b) {
-        long tiempoTotal = 0;
+        double tiempoTotal = 0;
         long memoriaTotal = 0;
         String lcs = "";
 
@@ -105,19 +106,27 @@ public class Main {
                 zona.resetPeakUsage();
             }
             long memoriaAntes = memoriaUsada();
-
-            long inicio = CPU.getCurrentThreadCpuTime();
             lcs = algoritmo.apply(a, b);
-            long fin = CPU.getCurrentThreadCpuTime();
-
             long memoriaMaxima = memoriaMaximaUsada();
-
-            tiempoTotal += fin - inicio;
             memoriaTotal += Math.max(0, memoriaMaxima - memoriaAntes);
+
+            int veces = 1;
+            while (true) {
+                long inicio = CPU.getCurrentThreadCpuTime();
+                for (int k = 0; k < veces; k++) {
+                    algoritmo.apply(a, b);
+                }
+                long transcurrido = CPU.getCurrentThreadCpuTime() - inicio;
+                if (transcurrido >= TIEMPO_MINIMO_NS) {
+                    tiempoTotal += transcurrido / (double) veces;
+                    break;
+                }
+                veces *= 2;
+            }
         }
 
         Medida m = new Medida();
-        m.tiempoMs = tiempoTotal / (double) REPETICIONES / 1_000_000.0;
+        m.tiempoMs = tiempoTotal / REPETICIONES / 1_000_000.0;
         m.memoriaKb = memoriaTotal / (double) REPETICIONES / 1024.0;
         m.longitudLcs = lcs.length();
         return m;
@@ -161,11 +170,11 @@ public class Main {
     }
 
     private static String formatear(Medida m) {
-        return String.format("%.3f / %.1f", m.tiempoMs, m.memoriaKb);
+        return String.format("%.4f / %.1f", m.tiempoMs, m.memoriaKb);
     }
 
     private static void guardar(PrintWriter csv, int experimento, int longitud, String algoritmo, Medida m) {
-        csv.println(String.format(Locale.ROOT, "%d,%d,%s,%.4f,%.2f,%d",
+        csv.println(String.format(Locale.ROOT, "%d,%d,%s,%.6f,%.2f,%d",
                 experimento, longitud, algoritmo, m.tiempoMs, m.memoriaKb, m.longitudLcs));
     }
 }
